@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrepMaster English - 고려대 영어 발표 도우미</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Sidebar: Academic Phrases -->
+    <aside class="sidebar">
+      <div class="logo-section">
+        <div class="logo-icon">KU</div>
+        <div class="logo-text">
+          <h1>PrepMaster En</h1>
+          <span>영어 발표 대비 워크스페이스</span>
+        </div>
+      </div>
+      <div class="sidebar-content">
+        <!-- Presentation Repository/List -->
+        <div class="presentation-section" style="margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 20px;">
+          <h3 class="section-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            발표 보관함
+            <button id="btn-create-presentation" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.75rem; border-radius: var(--radius-sm);">+ 새 발표</button>
+          </h3>
+          <div id="presentation-list" style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Filled dynamically via JS -->
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 10px 0;">등록된 발표가 없습니다.</div>
+          </div>
+        </div>
+        
+        <h3 class="section-title">발표 유용 표현식 사전</h3>
+        <div id="phrases-container">
+          <!-- Populated dynamically via JS -->
+          <div class="phrase-category">
+            <div class="category-header">Loading Expressions...</div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <p style="font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.4;">
+          표현을 클릭하면 영어 대본의 커서 위치에 즉시 삽입되거나 클립보드에 복사됩니다.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      
+      <!-- Workspace Header -->
+      <header class="workspace-header">
+        <div class="header-info">
+          <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em;">발표 준비 대시보드</h2>
+        </div>
+        <div class="header-actions">
+          <button id="btn-settings" class="btn-icon" title="설정 (Gemini API 키)">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button id="btn-start-practice" class="btn btn-accent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            발표 연습하기 (Rehearse)
+          </button>
+        </div>
+      </header>
+
+      <!-- Speech Control & Meter Bar -->
+      <section class="speech-control-bar">
+        <div class="control-item">
+          <label for="wpm-slider">연습 말하기 속도(WPM):</label>
+          <input type="range" id="wpm-slider" class="slider-input" min="90" max="180" value="130" step="5">
+          <span id="wpm-value" class="wpm-badge">130 WPM</span>
+        </div>
+        <div class="control-item">
+          <span>평균 속도 기준: <strong>초보자(110-120)</strong> / <strong>보통(130)</strong> / <strong>숙련자(150+)</strong></span>
+        </div>
+        <div class="control-item" style="margin-left: auto;">
+          <span style="font-size: 0.9rem; color: var(--text-main);">
+            예상 스피치 시간: <strong id="estimated-time" style="color: var(--primary); font-size: 1.05rem;">0분 00초</strong>
+          </span>
+        </div>
+      </section>
+
+      <!-- Workspace Editors -->
+      <div class="workspace-panels">
+        
+        <!-- Korean Draft Panel -->
+        <article class="panel">
+          <header class="panel-header">
+            <h3 class="panel-title">
+              한글 대본 초안
+              <span class="panel-title-badge">KOR</span>
+            </h3>
+            <div class="panel-actions">
+              <button id="btn-clear-kor" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">지우기</button>
+            </div>
+          </header>
+          <div class="panel-body">
+            <textarea id="editor-kor" class="script-textarea" placeholder="영어 발표로 작성할 한국어 초안 대본을 여기에 적어보세요...&#10;&#10;예시: 안녕하세요 여러분, 오늘 저는 소크라테스의 변론에 대한 철학적 의의를 발표하고자 합니다..."></textarea>
+          </div>
+          <footer class="panel-footer">
+            <div class="metric-item">글자 수: <span id="char-count-kor">0</span>자</div>
+            <div>
+              <button id="btn-translate" class="btn btn-primary" style="padding: 6px 14px; font-size: 0.85rem;">
+                영문으로 번역하기 (AI) &rarr;
+              </button>
+            </div>
+          </footer>
+        </article>
+
+        <!-- English Translation Panel -->
+        <article class="panel">
+          <header class="panel-header">
+            <h3 class="panel-title">
+              영어 대본 및 학습
+              <span class="panel-title-badge">ENG</span>
+            </h3>
+            <div class="panel-actions">
+              <!-- Edit/Preview Sub-tabs -->
+              <button id="tab-eng-edit" class="btn btn-secondary active" style="padding: 6px 12px; font-size: 0.8rem;">수정 모드</button>
+              <button id="tab-eng-preview" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">발음/학습 모드</button>
+            </div>
+          </header>
+          
+          <div class="panel-body">
+            <!-- Edit Mode Textarea -->
+            <textarea id="editor-eng" class="script-textarea" placeholder="여기에 번역된 영어 대본이 채워집니다. 직접 영어로 대본을 작성하셔도 좋습니다...&#10;&#10;* 문단 나누기 또는 '---'를 사용하여 발표 슬라이드를 구분하면 발표 연습 모드에서 큐카드로 편리하게 쪼개집니다."></textarea>
+            
+            <!-- Interactive Word Click Previewer -->
+            <div id="preview-eng" class="script-preview hidden">
+              <!-- Split interactive word elements will appear here -->
+              <p style="color: var(--text-light); text-align: center; margin-top: 100px;">
+                영어 대본을 완성한 뒤, '발음/학습 모드' 탭을 누르면 단어들을 개별 클릭하여 발음(TTS)을 확인하고 문맥 사전을 검색할 수 있습니다.
+              </p>
+            </div>
+
+            <!-- Contextual Dictionary Floating Tooltip -->
+            <div id="dict-tooltip" class="dictionary-tooltip">
+              <div class="tooltip-header">
+                <span id="tooltip-word-title" class="tooltip-word">Word</span>
+                <button id="tooltip-tts-btn" class="tooltip-pronounce-btn" title="발음 듣기">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+              </div>
+              <div id="tooltip-pos" class="tooltip-pos">noun</div>
+              <div id="tooltip-definition" class="tooltip-definition">Loading definition...</div>
+              <div id="tooltip-example" class="tooltip-example">"Example sentence will appear here."</div>
+            </div>
+
+          </div>
+          
+          <footer class="panel-footer">
+            <div class="metric-group">
+              <div class="metric-item">단어 수: <span id="word-count-eng">0</span>단어</div>
+              <div id="long-sentence-indicator" class="metric-item hidden">
+                <span class="warning-pill">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  호흡이 긴 문장 포함됨
+                </span>
+              </div>
+            </div>
+            <div>
+              <button id="btn-polish" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.85rem; color: var(--primary); border-color: var(--primary-light);">
+                학술적 톤으로 다듬기 (AI)
+              </button>
+            </div>
+          </footer>
+        </article>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Settings Modal (Gemini API Key Setup) -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; font-weight: 700;">구글 Gemini AI 설정</h3>
+        <button id="btn-close-settings" class="btn-icon" style="width: 32px; height: 32px; border: none; background: transparent;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="input-api-key" class="form-label">Gemini API Key 입력</label>
+          <input type="password" id="input-api-key" class="form-input" placeholder="AI Studio에서 발급받은 API 키를 붙여넣으세요">
+          <p class="help-text">
+            * 입력하신 API 키는 서버로 전송되지 않고 본인 웹브라우저(`localStorage`)에만 안전하게 로컬 저장되어 대본 번역과 문맥 단어 사전 검색에 활용됩니다.
+          </p>
+          <p class="help-text" style="margin-top: 10px; font-weight: 600;">
+            <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer">Google AI Studio에서 무료 API Key 발급받기 &rarr;</a>
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn btn-secondary">취소</button>
+        <button id="btn-save-settings" class="btn btn-primary">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rehearsal Fullscreen Practice Overlay -->
+  <div id="practice-overlay" class="practice-overlay">
+    <header class="practice-header">
+      <div class="practice-title">
+        <div class="logo-icon" style="width: 32px; height: 32px; font-size: 1rem;">KU</div>
+        <h2>실전 발표 연습실</h2>
+        <span class="practice-mode-badge" id="current-practice-badge">슬라이드 카드 연습</span>
+      </div>
+      <div>
+        <button id="btn-close-practice" class="btn btn-secondary" style="padding: 8px 16px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px; vertical-align: middle;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          연습 종료
+        </button>
+      </div>
+    </header>
+
+    <div class="practice-body">
+      
+      <!-- Practice Dashboard Sidebar -->
+      <aside class="practice-sidebar" id="practice-sidebar-controls">
+        
+        <!-- Timer & Recording Integrated Card -->
+        <div class="practice-card">
+          <div class="practice-card-title">
+            <span>발표 리허설 제어</span>
+          </div>
+          <div class="timer-container">
+            <div id="timer-display" class="time-display">00:00</div>
+            <div class="timer-label">연습 진행 시간</div>
+            
+            <div id="recording-pulse" class="control-item flex-center hidden" style="margin-top: 10px; gap: 8px; color: var(--danger); font-weight: 700; font-size: 0.85rem;">
+              <span style="width: 10px; height: 10px; background-color: var(--danger); border-radius: 50%; display: inline-block; animation: pulse-recording 1.5s infinite;"></span>
+              실시간 목소리 녹음 중...
+            </div>
+          </div>
+        </div>
+
+        <!-- Help Card -->
+        <div class="practice-card">
+          <div class="practice-card-title">
+            <span>연습 방법 도움말</span>
+          </div>
+          <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+            1. <strong>'리허설 시작'</strong> 버튼을 클릭하면 타이머와 함께 음성 녹음이 자동으로 시작됩니다.<br><br>
+            2. 슬라이드 대본을 소리 내어 읽으면서, <strong>다음/이전 슬라이드</strong> 버튼이나 키보드 <strong>스페이스바/화살표 키</strong>를 눌러 대본을 넘기세요.<br><br>
+            3. 대본 읽기가 끝나면 <strong>'연습 완료'</strong> 버튼을 누르세요. 슬라이드별 내 녹음과 원어민 발음 비교를 진행할 수 있습니다.
+          </p>
+        </div>
+
+      </aside>
+
+      <!-- Practice Teleprompter / Slide Viewer Card -->
+      <main class="practice-viewer">
+        
+        <div class="practice-content-area" style="position: relative;">
+          
+          <!-- Cue Card View (Slide by Slide) -->
+          <div id="view-cuecard" class="cue-card-view active">
+            <div id="cue-card-content" class="cue-card-text">
+              대본이 없습니다. 먼저 영어 대본을 완성해 주세요.
+            </div>
+            <div class="cue-card-controls">
+              <!-- Left Action Button: Start Practice or Prev Slide -->
+              <div class="left-control-btn-wrapper" style="min-width: 160px; text-align: left;">
+                <button id="btn-practice-start" class="btn btn-primary" style="padding: 10px 20px; font-weight: 700;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  리허설 시작
+                </button>
+                <button id="btn-prev-slide" class="btn btn-secondary hidden" style="padding: 10px 20px;">&larr; 이전 슬라이드</button>
+              </div>
+              
+              <!-- Slide Indicator -->
+              <div class="slide-indicator">
+                <span id="current-slide-num">0</span> / <span id="total-slide-num">0</span>
+              </div>
+              
+              <!-- Right Action Button: Next Slide or Practice Complete -->
+              <div class="right-control-btn-wrapper" style="min-width: 160px; text-align: right;">
+                <button id="btn-next-slide" class="btn btn-primary" style="padding: 10px 20px;" disabled>다음 슬라이드 &rarr;</button>
+                <button id="btn-practice-complete" class="btn btn-accent hidden" style="padding: 10px 20px; font-weight: 700;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/></svg>
+                  연습 완료
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Review & Feedback View (After clicking Practice Complete) -->
+          <div id="view-review" class="cue-card-view" style="display: none; flex-direction: column; padding: 24px; justify-content: flex-start; align-items: stretch; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; flex-shrink: 0;">
+              <div>
+                <h3 style="font-size: 1.4rem; color: var(--primary);">연습 결과 피드백 및 발음 비교</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">각 문장을 누르며 원어민 발음과 내 실제 녹음 발음을 비교해 학습하세요.</p>
+              </div>
+              <div style="text-align: right;">
+                <span style="font-size: 0.9rem; color: var(--text-muted);">총 연습 시간:</span>
+                <span id="review-total-time" style="font-family: 'Outfit', sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--accent); margin-left: 6px;">00:00</span>
+              </div>
+            </div>
+
+            <!-- Scrollable Sentence-by-sentence list -->
+            <div id="review-sentences-container" style="flex: 1; display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; padding-right: 6px;">
+              <!-- Generated dynamically by JS -->
+            </div>
+
+            <!-- Review screen actions -->
+            <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 16px; flex-shrink: 0;">
+              <button id="btn-exit-review" class="btn btn-primary" style="padding: 12px 30px; font-size: 1rem;">
+                연습실 나가기 (대시보드로)
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Rehearsal Progress Bar -->
+        <div class="practice-progress-container" id="practice-progress-container-wrapper">
+          <div id="practice-progress-bar" class="practice-progress-bar"></div>
+        </div>
+
+      </main>
+
+    </div>
+  </div>
+
+  <!-- Load dependencies and main JS modules -->
+  <script src="phrases.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
